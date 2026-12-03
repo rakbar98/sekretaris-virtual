@@ -25,6 +25,7 @@
   --safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:calc(100% + env(safe-area-inset-top))}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -133,7 +134,7 @@ main{padding:6px 16px calc(110px + var(--safe-b));max-width:680px;margin:0 auto}
 .menu .tx{flex:1;font-size:14.5px;font-weight:500}.menu .tx small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:1px}
 .slot{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid #F1F5FD;font-size:14px}
 /* nav */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;padding:6px 6px calc(8px + var(--safe-b))}
+nav{position:fixed;left:0;right:0;bottom:var(--nav-off,0px);z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;padding:6px 6px calc(8px + var(--safe-b))}
 nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute);padding:6px 0;cursor:pointer}
 nav button.on{color:var(--b600)}
 nav .fab{width:56px;height:56px;margin:-24px auto 0;border-radius:18px;background:linear-gradient(135deg,#1D4ED8,#3B82F6);color:#fff;box-shadow:0 8px 20px rgba(37,99,235,.35);display:grid;place-items:center;padding:0}
@@ -399,7 +400,7 @@ function vTambah() {
     '<div class="f hidden baru" id="bBaru"><label class="l" id="lBaru"></label><input id="nBaru" autocomplete="off">' +
     '<input id="eBaru" type="email" autocomplete="off" autocapitalize="off" placeholder="Email (opsional, untuk undangan kalender)" style="margin-top:8px">' +
     '<div class="two" style="margin-top:10px"><button class="btn ghost" type="button" onclick="batalBaru()">Batal</button><button class="btn" type="button" id="sBaru" onclick="simpanBaru()">Tambahkan</button></div></div>' +
-    (D.init.entitas.length ? '<div class="f"><label class="l">Entitas / PT</label><select id="entitas">' + opt(D.init.entitas, '', 'Tidak terkait PT tertentu') + '</select></div>' : '') +
+    (D.init.entitas.length || D.init.owner ? '<div class="f"><label class="l">Entitas / PT</label><select id="entitas" onchange="opsiBaru(this, \'entitas\')">' + opsiHtml('entitas', '') + '</select></div>' : '') +
     '<div class="f"><label class="l">Prioritas</label><div class="chips" id="prio">' + ['Rendah', 'Sedang', 'Tinggi'].map(function (x) { return '<span class="chip' + (x === 'Sedang' ? ' on' : '') + '" onclick="pilihPrio(this)">' + x + '</span>'; }).join('') + '</div></div>' +
     '</div><div class="card form">' +
     '<div class="f"><label class="l">Pengingat</label><select id="pengingat"><option value="">Ikuti pengaturan standar</option><option>10 menit</option><option>30 menit</option><option>1 jam</option><option>1 hari</option><option>1 hari, 1 jam</option><option>3 hari, 1 hari</option></select></div>' +
@@ -413,7 +414,8 @@ function vTambah() {
   atur();
 }
 function opsiHtml(jenis, pilih) {
-  var list = jenis === 'pic' ? D.init.staf : D.init.kategori, kosong = jenis === 'pic' ? '' : 'Tanpa kategori';
+  var list = jenis === 'pic' ? D.init.staf : jenis === 'entitas' ? D.init.entitas : D.init.kategori;
+  var kosong = jenis === 'pic' ? '' : jenis === 'entitas' ? 'Tidak terkait PT tertentu' : 'Tanpa kategori';
   return (kosong ? '<option value="">' + esc(kosong) + '</option>' : '') +
     list.map(function (x) { return '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') +
     (D.init.owner ? '<option value="__baru">+ Tambah baru…</option>' : '');
@@ -423,23 +425,30 @@ function opsiBaru(sel, jenis) {
   if (sel.value !== '__baru') { sel.setAttribute('data-prev', sel.value); return; }
   sel.value = sel.getAttribute('data-prev') || (jenis === 'pic' ? D.init.nama : '');
   OB = jenis;
-  $('lBaru').textContent = jenis === 'pic' ? 'Nama PIC baru' : 'Nama kategori baru';
-  $('nBaru').value = ''; $('nBaru').placeholder = jenis === 'pic' ? 'Contoh: Budi Santoso' : 'Contoh: Audit';
-  $('eBaru').value = ''; tampil('eBaru', jenis === 'pic'); tampil('bBaru', true); $('nBaru').focus();
+  var L = { pic: ['Nama PIC baru', 'Contoh: Budi Santoso', 'Email (opsional, untuk undangan kalender)', 'email'],
+    kategori: ['Nama kategori baru', 'Contoh: Audit', '', 'text'],
+    entitas: ['Nama singkat PT baru', 'Contoh: PT ABC', 'Nama lengkap PT (opsional)', 'text'] }[jenis];
+  $('lBaru').textContent = L[0]; $('nBaru').value = ''; $('nBaru').placeholder = L[1];
+  $('eBaru').value = ''; $('eBaru').placeholder = L[2]; $('eBaru').type = L[3];
+  tampil('eBaru', !!L[2]); tampil('bBaru', true);
+  var kotak = $('bBaru'), jangkar = jenis === 'entitas' ? sel.closest('.f') : sel.closest('.two'); jangkar.parentNode.insertBefore(kotak, jangkar.nextSibling);
+  $('nBaru').focus();
 }
 function batalBaru() { OB = null; tampil('bBaru', false); }
 function simpanBaru() {
   var nama = $('nBaru').value.trim(), jenis = OB;
   if (!nama) { toast('Nama belum diisi', true); $('nBaru').focus(); return; }
   var b = $('sBaru'); b.disabled = true; b.textContent = 'Menyimpan…';
-  api('tambahOpsi', { jenis: jenis, nama: nama, email: $('eBaru').value.trim() }).then(function (r) {
-    D.init.kategori = r.kategori; D.init.staf = r.staf; simpanCache();
-    var pk = $('pic') ? $('pic').value : D.init.nama, kk = $('kategori') ? $('kategori').value : '';
-    if (jenis === 'pic') pk = r.nama; else kk = r.nama;
-    $('pic').innerHTML = opsiHtml('pic', pk); $('kategori').innerHTML = opsiHtml('kategori', kk);
-    $('pic').setAttribute('data-prev', pk); $('kategori').setAttribute('data-prev', kk);
+  var ekstra = $('eBaru').value.trim();
+  api('tambahOpsi', { jenis: jenis, nama: nama, email: jenis === 'pic' ? ekstra : '', lengkap: jenis === 'entitas' ? ekstra : '' }).then(function (r) {
+    D.init.kategori = r.kategori; D.init.staf = r.staf; if (r.entitas) D.init.entitas = r.entitas; simpanCache();
+    ['pic', 'kategori', 'entitas'].forEach(function (k) {
+      if (!$(k)) return;
+      var nilai = k === jenis ? r.nama : $(k).value;
+      $(k).innerHTML = opsiHtml(k, nilai); $(k).setAttribute('data-prev', nilai);
+    });
     b.disabled = false; b.textContent = 'Tambahkan'; batalBaru();
-    toast((jenis === 'pic' ? 'PIC ' : 'Kategori ') + r.nama + ' ditambahkan');
+    toast(({ pic: 'PIC ', kategori: 'Kategori ', entitas: 'Entitas ' })[jenis] + r.nama + ' ditambahkan');
   }).catch(function (e) { b.disabled = false; b.textContent = 'Tambahkan'; toast(e.message, true); });
 }
 function pilihJenis(x) { F.jenis = x.getAttribute('data-j'); document.querySelectorAll('.type').forEach(function (c) { c.classList.toggle('on', c === x); }); atur(); }
@@ -526,6 +535,13 @@ function simpanPenting() {
 }
 
 /* ---------- mulai ---------- */
+function aturNav() {
+  var st = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var selisih = screen.height - window.innerHeight, off = 0;
+  if (st && window.innerWidth < window.innerHeight && selisih > 15 && selisih < 80) off = -selisih;
+  document.documentElement.style.setProperty('--nav-off', off + 'px');
+}
+aturNav(); window.addEventListener('resize', aturNav); window.addEventListener('orientationchange', function () { setTimeout(aturNav, 300); });
 function masukLink() {
   var t = ($('linkMasuk').value || '').trim(), m = t.match(/[?&]u=([A-Za-z0-9_-]+)/), n = t.match(/[?&]s=([A-Za-z0-9_-]+)/);
   if (!m || !n) { toast('Link tidak dikenali. Pastikan Anda menempel link pribadi yang lengkap.', true); return; }
