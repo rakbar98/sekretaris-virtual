@@ -200,6 +200,16 @@ nav .fab svg{width:26px;height:26px;stroke-width:2.4}
 .tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tagrow span{font-size:12px;font-weight:600;color:var(--b700);background:#fff;border:1px solid #D6E1FB;border-radius:999px;padding:4px 10px}
 .beban-st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.beban-st div{text-align:center}.beban-st b{display:block;font-size:17px}.beban-st span{font-size:10.5px;color:var(--ink2);line-height:1.2;display:block}
 .ul{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.65;color:var(--ink2)}.ul a{color:var(--b600);font-weight:600}
+.pin{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#1D4ED8,#3B82F6);display:none;align-items:center;justify-content:center;color:#fff;padding:calc(20px + var(--safe-t)) 20px calc(20px + var(--safe-b))}
+.pin-box{text-align:center;width:100%;max-width:320px}
+.pin-logo{width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto 14px}.pin-logo svg{width:28px;height:28px}
+.pin h3{margin:0 0 6px;font-size:20px}.pin p{margin:0 0 22px;opacity:.88;font-size:14px;min-height:20px;line-height:1.45}
+.pin-dot{display:flex;gap:16px;justify-content:center;margin-bottom:28px}.pin-dot i{width:14px;height:14px;border-radius:50%;border:2px solid #fff}.pin-dot i.on{background:#fff}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0 12px}
+.pin-pad button{height:62px;border-radius:20px;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:24px;font-weight:600;font-family:inherit;cursor:pointer}
+.pin-pad button:active{background:rgba(255,255,255,.3)}
+.pin-lupa{background:none;border:0;color:#fff;opacity:.85;margin-top:22px;font-size:14px;text-decoration:underline;font-family:inherit;cursor:pointer}
+.goyang{animation:goyang .35s}@keyframes goyang{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .lock{min-height:100vh;display:grid;place-items:center;padding:30px;text-align:center}
 .lock .box{max-width:340px}
 .lock h2{margin:14px 0 8px;font-size:20px}.lock p{color:var(--ink2);line-height:1.6;font-size:14px}
@@ -253,7 +263,7 @@ nav .fab svg{width:26px;height:26px;stroke-width:2.4}
 var API = 'https://script.google.com/macros/s/AKfycbzr7o9wOjWRgy6lWcUkrpD4pMAv3Uhz0pD6HKsneaA-Wv8uHj2p5t1oK1Sod4lFtxY6/exec';
 var AUTH = null, D = null, TAB = 'home', HARI = null, FILTER = 'semua', PREFILL = null, MEMUAT = false;
 var EVR = [], MODEJ = 'pekan', BULAN = {}, BLN = null, EDITKEY = null;
-var INDUK = { cari: 'home', kepatuhan: 'tugas', notulen: 'lain', notulenForm: 'lain', laporan: 'lain', beban: 'lain', notif: 'lain' };
+var INDUK = { cari: 'home', kepatuhan: 'tugas', notulen: 'lain', notulenForm: 'lain', laporan: 'lain', beban: 'lain', notif: 'lain', emailTugas: 'lain', fokus: 'lain', setuju: 'lain', pin: 'lain' };
 var JENIS_IKON = { Meeting: 'i-people', Deadline: 'i-flag', Proyek: 'i-brief', Acara: 'i-star', Pengingat: 'i-bell' };
 
 /* ---------- util ---------- */
@@ -301,8 +311,8 @@ function render() {
   $('app').innerHTML = kerangka(compact);
   var aktif = INDUK[TAB] || TAB, nb = document.querySelectorAll('nav button');
   for (var k = 0; k < nb.length; k++) { if (!nb[k].classList.contains('fab')) nb[k].className = nb[k].getAttribute('data-t') === aktif ? 'on' : ''; }
-  var V = { home: vHome, jadwal: vJadwal, tambah: vTambah, tugas: vTugas, lain: vLain, cari: vCari, kepatuhan: vKepatuhan, notulen: vNotulen, notulenForm: vNotulenForm, laporan: vLaporan, beban: vBeban, notif: vNotif };
-  if (!D && ['cari', 'kepatuhan', 'notulen', 'laporan', 'beban', 'notif'].indexOf(TAB) >= 0) { $('main').innerHTML = skeleton(2); } else (V[TAB] || vLain)();
+  var V = { home: vHome, jadwal: vJadwal, tambah: vTambah, tugas: vTugas, lain: vLain, cari: vCari, kepatuhan: vKepatuhan, notulen: vNotulen, notulenForm: vNotulenForm, laporan: vLaporan, beban: vBeban, notif: vNotif, emailTugas: vEmailTugas, fokus: vFokus, setuju: vSetuju, pin: vPin };
+  if (!D && ['cari', 'kepatuhan', 'notulen', 'laporan', 'beban', 'notif', 'emailTugas', 'fokus', 'setuju'].indexOf(TAB) >= 0) { $('main').innerHTML = skeleton(2); } else (V[TAB] || vLain)();
   if (MEMUAT && $('btnRef')) $('btnRef').classList.add('spin');
 }
 function buka(t) { if (t !== 'tambah') EDITKEY = null; TAB = t; tutupSheet(); render(); window.scrollTo(0, 0); }
@@ -356,6 +366,7 @@ function vHome() {
     'Hari ini tidak ada agenda terjadwal. Waktu yang pas untuk menyelesaikan pekerjaan yang tertunda.';
   var h = '', nA = bacaAntre().length;
   if (nA) h += bannerHtml('i-clock', 'var(--amber50)', 'var(--amber)', nA + ' perubahan menunggu sinyal', 'Dikirim otomatis saat online. Ketuk untuk coba kirim sekarang.', 'kirimAntre()');
+  if (D.setuju) h += bannerHtml('i-check', 'var(--amber50)', 'var(--amber)', D.setuju + ' pengajuan menunggu persetujuan', 'Setujui atau tolak langsung dari HP', "buka('setuju')");
   if (D.lapor) h += bannerHtml('i-people', 'var(--red50)', 'var(--red)', D.lapor + ' laporan baru dari staf', 'Lihat perkembangan dan permintaan bantuan', "buka('laporan')");
   if (D.notulen) h += bannerHtml('i-note', 'var(--b50)', 'var(--b600)', D.notulen + ' rapat menunggu notulen', 'Catat hasilnya selagi masih ingat', "buka('notulen')");
   if (h) h = '<div style="height:12px"></div>' + h;
@@ -467,7 +478,7 @@ function vTambah() {
   F = { jenis: p.jenis || 'Meeting', prio: p.prioritas || 'Sedang' };
   var types = D.init.jenis.map(function (j) { return '<div class="type' + (j === F.jenis ? ' on' : '') + '" data-j="' + esc(j) + '" onclick="pilihJenis(this)">' + ic(JENIS_IKON[j] || 'i-cal') + esc(j) + '</div>'; }).join('');
   var opt = function (list, pilih, kosong) { return (kosong ? '<option value="">' + esc(kosong) + '</option>' : '') + list.map(function (x) { return '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
-  var cepat = EDITKEY ? '' : '<div class="card form cepat"><label class="l">' + ic('i-bolt', 'xs') + ' Tulis cepat</label><div class="cepat-row"><input id="qCepat" enterkeyhint="done" placeholder="Contoh: rapat vendor kamis jam 2 di ruang 1" value="' + esc(p.q || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();isiCepat()}"><button class="btn" type="button" onclick="isiCepat()">Isi</button></div>' +
+  var cepat = EDITKEY ? '' : '<div class="card form cepat"><div class="kp-head"><label class="l" style="margin:0">' + ic('i-bolt', 'xs') + ' Tulis cepat</label><button class="btn sm soft" type="button" onclick="formDokumen()">' + ic('i-note', 'xs') + 'Dari foto surat</button></div><div style="height:8px"></div><div class="cepat-row"><input id="qCepat" enterkeyhint="done" placeholder="Contoh: rapat vendor kamis jam 2 di ruang 1" value="' + esc(p.q || '') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();isiCepat()}"><button class="btn" type="button" onclick="isiCepat()">Isi</button></div>' +
     (p.ringkas ? '<div class="tagrow">' + p.ringkas.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '<div class="hint">Ketik atau dikte satu kalimat, lalu form di bawah terisi otomatis. Bisa pakai tanggal, hari, jam, "di …", "PIC …", "setiap Senin", atau "penting".</div>') + '</div>';
   m.innerHTML = (EDITKEY ? backBtn('jadwal') + '<div class="page-title">Ubah agenda</div><div class="page-sub">' + (p.ulang && p.ulang !== 'Tidak' ? 'Ini agenda berulang, jadi perubahan berlaku untuk semua tanggalnya. ' : '') + 'Perubahan otomatis diteruskan ke Google Calendar.</div>' :
     '<div class="page-title">Agenda baru</div><div class="page-sub">Isi seperlunya. Setelah disimpan, agenda masuk ke Google Calendar beserta pengingatnya.</div>') + cepat +
@@ -580,8 +591,11 @@ function vLain() {
   h += '<div class="sec"><h3>Fitur</h3></div><div class="card menu">' +
     '<div class="it" onclick="buka(\'cari\')"><span class="ic">' + ic('i-search') + '</span><span class="tx">Cari<small>Agenda, tugas, pajak, dan notulen</small></span>' + ic('i-chev', 's') + '</div>' +
     '<div class="it" onclick="buka(\'notulen\')"><span class="ic">' + ic('i-note') + '</span><span class="tx">Notulen rapat<small>' + (D.notulen ? D.notulen + ' rapat menunggu diisi' : 'Catat hasil rapat dan tindak lanjutnya') + '</small></span>' + ic('i-chev', 's') + '</div>' +
+    '<div class="it" onclick="buka(\'setuju\')"><span class="ic">' + ic('i-check') + '</span><span class="tx">Persetujuan<small>' + (D.setuju ? D.setuju + ' pengajuan menunggu' : (i.owner ? 'Pembayaran, cuti, dan dokumen dari tim' : 'Ajukan pembayaran, cuti, atau dokumen')) + '</small></span>' + ic('i-chev', 's') + '</div>' +
     '<div class="it" onclick="buka(\'kepatuhan\')"><span class="ic">' + ic('i-brief') + '</span><span class="tx">Kepatuhan pajak per PT<small>Status setor dan lapor tiap masa</small></span>' + ic('i-chev', 's') + '</div>' +
     (i.owner ? '<div class="it" onclick="buka(\'beban\')"><span class="ic">' + ic('i-people') + '</span><span class="tx">Beban kerja tim<small>Siapa yang padat dan siapa yang longgar</small></span>' + ic('i-chev', 's') + '</div>' +
+      '<div class="it" onclick="buka(\'emailTugas\')"><span class="ic">' + ic('i-note') + '</span><span class="tx">Email jadi tugas<small>Label "Tugas" di Gmail masuk ke jadwal</small></span>' + ic('i-chev', 's') + '</div>' +
+      '<div class="it" onclick="buka(\'fokus\')"><span class="ic">' + ic('i-clock') + '</span><span class="tx">Waktu fokus<small>Blok jam kerja tanpa gangguan tiap hari</small></span>' + ic('i-chev', 's') + '</div>' +
       '<div class="it" onclick="buka(\'notif\')"><span class="ic">' + ic('i-bell') + '</span><span class="tx">Notifikasi di HP<small>Lewat Google Calendar dan Gmail</small></span>' + ic('i-chev', 's') + '</div>' : '') +
     (i.owner ? '<div class="it" onclick="buka(\'laporan\')"><span class="ic">' + ic('i-people') + '</span><span class="tx">Laporan staf<small>' + (D.lapor ? D.lapor + ' laporan baru' : 'Update dan permintaan bantuan dari staf') + '</small></span>' + ic('i-chev', 's') + '</div>' : '') +
     '</div>';
@@ -601,6 +615,7 @@ function vLain() {
     (i.sheet ? '<a class="it" href="' + esc(i.sheet) + '" target="_blank" rel="noopener"><span class="ic">' + ic('i-sheet') + '</span><span class="tx">Buka spreadsheet<small>Pengaturan, entitas, staf, checklist lengkap</small></span>' + ic('i-chev', 's') + '</a>' : '') +
     '<div class="it" onclick="$(\'pasang\').classList.toggle(\'hidden\')"><span class="ic">' + ic('i-phone') + '</span><span class="tx">Pasang di layar utama<small>Supaya terbuka seperti aplikasi</small></span>' + ic('i-chev', 's') + '</div>' +
     '<div id="pasang" class="hidden" style="font-size:13.5px;color:var(--ink2);line-height:1.6;padding:4px 2px 12px"><b>iPhone (Safari):</b> ketuk tombol Bagikan, lalu <b>Tambah ke Layar Utama</b>.<br><b>Android (Chrome):</b> ketuk menu ⋮, lalu <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</div>' +
+    '<div class="it" onclick="buka(\'pin\')"><span class="ic">' + ic('i-lock') + '</span><span class="tx">Kunci PIN<small>' + (adaPin() ? 'Aktif di HP ini' : 'Minta PIN setiap aplikasi dibuka') + '</small></span>' + ic('i-chev', 's') + '</div>' +
     '<div class="it"><span class="ic">' + ic('i-lock') + '</span><span class="tx">Link pribadi<small>Jangan bagikan link aplikasi ini ke orang lain</small></span></div></div>';
   m.innerHTML = h;
   if (i.owner) muatPenting();
@@ -1224,6 +1239,211 @@ function vNotif() {
     '<li>Email dari Sekretaris Virtual masuk otomatis: briefing pagi, staf yang menandai butuh bantuan, dan rapat yang menunggu notulen.</li></ol></div>';
 }
 
+/* ---------- foto surat / tagihan jadi tugas ---------- */
+function formDokumen() {
+  bukaSheet('<h4>Dari foto surat atau tagihan</h4><div class="sub">Foto surat, invoice, atau surat dari KPP. Tenggat, nominal, nomor, dan pengirimnya dibaca otomatis, lalu form terisi. File disimpan di Google Drive.</div>' +
+    '<div class="f"><label class="l">Foto atau PDF</label><input type="file" id="dFile" accept="image/*,application/pdf"></div>' +
+    '<button class="btn block" id="dKirim" onclick="kirimDokumen()">Baca dokumen</button>');
+}
+function kirimDokumen() {
+  var f = $('dFile').files[0];
+  if (!f) { toast('Pilih foto atau file dulu', true); return; }
+  var b = $('dKirim'); b.disabled = true; b.textContent = 'Menyiapkan file…';
+  siapkanFile(f).then(function (x) {
+    b.textContent = 'Membaca dokumen (10–20 detik)…';
+    return api('bacaDokumen', { mime: x.mime, data: x.data, nama: x.nama });
+  }).then(function (r) {
+    tutupSheet();
+    var info = ['Deadline'];
+    if (r.tgl2) info.push('Tenggat ' + new Date(r.tgl2 + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }));
+    else info.push('Tenggat belum terbaca, isi manual');
+    if (r.nominal) info.push('Rp ' + String(r.nominal).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    if (r.nomor) info.push('No. ' + r.nomor);
+    if (r.entitas) info.push(r.entitas);
+    PREFILL = { cepat: true, jenis: 'Deadline', judul: r.judul, tgl2: r.tgl2, detail: r.detail, kategori: r.kategori, entitas: r.entitas, prioritas: 'Tinggi', ringkas: info, q: '' };
+    vTambah(); window.scrollTo(0, 0);
+    toast(r.terbaca ? 'Dokumen terbaca. Cek isian form sebelum disimpan.' : 'Teks dokumen tidak terbaca. File sudah tersimpan, silakan isi form manual.', !r.terbaca);
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Baca dokumen'; toast(e.message, true); });
+}
+
+/* ---------- email jadi tugas ---------- */
+function vEmailTugas() {
+  $('main').innerHTML = backBtn('lain') + '<div class="page-title">Email jadi tugas</div><div class="page-sub">Email yang Anda beri label <b>Tugas</b> di Gmail otomatis masuk ke jadwal sebagai tugas, lengkap dengan pengirim dan link ke emailnya.</div>' +
+    '<div class="card"><b style="font-size:14.5px">Cara pakai di HP</b><ol class="ul">' +
+    '<li>Buka email di aplikasi Gmail.</li><li>Ketuk menu <b>⋮</b> di kanan atas, pilih <b>Ubah label</b>, centang <b>Tugas</b>, lalu OK.</li>' +
+    '<li>Dalam satu jam email itu masuk jadwal. Labelnya pindah ke <b>Tugas/Masuk jadwal</b> supaya tidak dobel.</li></ol>' +
+    '<div class="hint">Tenggat dibaca dari isi email (misalnya "paling lambat 10 Desember"). Kalau tidak ada, otomatis 3 hari dari sekarang. Email yang ditandai penting menjadi prioritas tinggi.</div></div>' +
+    '<button class="btn block" id="eAmbil" onclick="ambilEmail()">' + ic('i-refresh', 's') + 'Ambil email berlabel Tugas sekarang</button>';
+}
+function ambilEmail() {
+  var b = $('eAmbil'); b.disabled = true; b.textContent = 'Memeriksa Gmail…';
+  api('emailTugas', {}).then(function (r) {
+    b.disabled = false; b.innerHTML = ic('i-refresh', 's') + 'Ambil email berlabel Tugas sekarang';
+    toast(r.n ? r.n + ' email masuk ke jadwal sebagai tugas.' : 'Belum ada email berlabel Tugas.');
+    if (r.n) setTimeout(function () { muat(true, true); }, 1500);
+  }).catch(function (e) { b.disabled = false; b.innerHTML = ic('i-refresh', 's') + 'Ambil email berlabel Tugas sekarang'; toast(e.message, true); });
+}
+
+/* ---------- waktu fokus ---------- */
+var FKS = null;
+function vFokus() {
+  var m = $('main');
+  var h = backBtn('lain') + '<div class="page-title">Waktu fokus</div><div class="page-sub">Setiap hari kerja, jam kosong di kalender Anda diblokir untuk kerja tanpa gangguan. Orang lain melihatnya sebagai jam sibuk. Kalau kemudian ada rapat di jam itu, bloknya dipindah otomatis.</div>';
+  if (!FKS) {
+    m.innerHTML = h + skeleton(2);
+    api('fokus', { aksi: 'info' }).then(function (r) { FKS = r; if (TAB === 'fokus') vFokus(); }).catch(function (e) { toast(e.message, true); });
+    return;
+  }
+  var s = FKS.set || {};
+  h += '<div class="card form"><div class="switch" style="margin-bottom:14px">Aktifkan waktu fokus<input type="checkbox" id="fAktif"' + (s.aktif ? ' checked' : '') + '></div>' +
+    '<div class="two"><div class="f"><label class="l">Durasi per hari</label><select id="fDur">' + [[60, '1 jam'], [90, '1,5 jam'], [120, '2 jam'], [180, '3 jam']].map(function (o) { return '<option value="' + o[0] + '"' + (Number(s.dur || 90) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="f"><label class="l">Waktu favorit</label><select id="fPref"><option value="pagi"' + (s.pref !== 'siang' ? ' selected' : '') + '>Pagi</option><option value="siang"' + (s.pref === 'siang' ? ' selected' : '') + '>Siang/sore</option></select></div></div>' +
+    '<button class="btn block" id="fSimpan" onclick="simpanFokus()">Simpan dan atur jadwal</button></div>';
+  if (s.aktif) h += '<div class="sec"><h3>Blok fokus 7 hari ke depan</h3></div><div class="card">' + (FKS.blok.length ? FKS.blok.map(function (b) { return '<div class="slot"><span>' + esc(b.hari) + '</span><b style="font-weight:600">' + esc(b.jam) + '</b></div>'; }).join('') : '<div class="hint">Belum ada jam kosong yang cukup di hari kerja ke depan.</div>') + '</div>';
+  m.innerHTML = h;
+}
+function simpanFokus() {
+  var b = $('fSimpan'); b.disabled = true; b.textContent = 'Mengatur kalender…';
+  api('fokus', { aksi: 'simpan', aktif: $('fAktif').checked, dur: Number(v('fDur')), pref: v('fPref') }).then(function (r) {
+    FKS = r; vFokus(); toast(r.set.aktif ? 'Waktu fokus aktif. ' + r.blok.length + ' blok dijadwalkan.' : 'Waktu fokus dimatikan, blok yang akan datang dihapus.');
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Simpan dan atur jadwal'; toast(e.message, true); });
+}
+
+/* ---------- persetujuan ---------- */
+var STJ = null, STJTAB = 'menunggu';
+function vSetuju() {
+  var m = $('main'), own = D.init.owner;
+  var h = backBtn('lain') + '<div class="page-title">Persetujuan</div><div class="page-sub">' + (own ? 'Pengajuan pembayaran, cuti, dan dokumen dari tim. Setujui atau tolak langsung dari HP.' : 'Ajukan pembayaran, cuti, atau dokumen, lalu pantau statusnya di sini.') + '</div>' +
+    '<button class="btn block" style="margin-bottom:12px" onclick="formAjukan()">' + ic('i-plus', 's') + 'Ajukan baru</button>';
+  if (!STJ) {
+    m.innerHTML = h + skeleton(2);
+    api('persetujuan', {}).then(function (r) { STJ = r; if (TAB === 'setuju') vSetuju(); }).catch(function (e) { toast(e.message, true); });
+    return;
+  }
+  var tunggu = STJ.filter(function (x) { return x.status === 'Menunggu'; }), lain = STJ.filter(function (x) { return x.status !== 'Menunggu'; });
+  h += '<div class="seg" style="margin-bottom:12px"><button class="' + (STJTAB === 'menunggu' ? 'on' : '') + '" onclick="STJTAB=\'menunggu\';vSetuju()">Menunggu<span class="c">' + tunggu.length + '</span></button><button class="' + (STJTAB === 'riwayat' ? 'on' : '') + '" onclick="STJTAB=\'riwayat\';vSetuju()">Riwayat<span class="c">' + lain.length + '</span></button></div>';
+  var list = STJTAB === 'menunggu' ? tunggu : lain;
+  h += list.length ? list.map(function (x) {
+    var i = STJ.indexOf(x), kls = x.status === 'Disetujui' ? 'ok' : x.status === 'Ditolak' ? 'telat' : 'proses';
+    return '<div class="card hasil" onclick="detailSetuju(' + i + ')"><div class="kp-head"><span class="pill">' + esc(x.jenis) + '</span><span class="badge ' + kls + '">' + esc(x.status) + '</span></div>' +
+      '<div style="font-weight:600;font-size:15px;margin-top:6px">' + esc(x.judul) + '</div>' +
+      '<div class="hint" style="margin-top:3px">' + esc([x.nominal ? rp(x.nominal) : '', own ? x.pengaju : '', x.waktu].filter(Boolean).join(' · ')) + '</div></div>';
+  }).join('') : '<div class="card empty"><div class="ill">' + ic('i-check') + '</div>' + (STJTAB === 'menunggu' ? 'Tidak ada pengajuan yang menunggu.' : 'Belum ada riwayat.') + '</div>';
+  m.innerHTML = h;
+}
+function rp(n) { return 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function detailSetuju(i) {
+  var x = STJ[i], own = D.init.owner;
+  var h = '<h4>' + esc(x.judul) + '</h4><div class="sub">' + esc(x.jenis) + ' · diajukan ' + esc(x.pengaju) + ', ' + esc(x.waktu) + '</div>' +
+    (x.nominal ? '<div style="font-size:22px;font-weight:700;margin-bottom:8px">' + rp(x.nominal) + '</div>' : '') +
+    (x.tgl ? '<div class="hint" style="margin-bottom:6px">Tanggal: ' + esc(x.tgl) + '</div>' : '') +
+    (x.ket ? '<div class="teks" style="margin-bottom:10px">' + esc(x.ket) + '</div>' : '') +
+    (x.lampiran ? '<div class="bukti" style="margin-bottom:12px"><a href="' + esc(x.lampiran) + '" target="_blank" rel="noopener">' + ic('i-note', 'xs') + 'Lihat lampiran</a></div>' : '');
+  if (x.status !== 'Menunggu') {
+    h += '<div class="hint">' + esc(x.status) + ' oleh ' + esc(x.oleh) + ', ' + esc(x.waktu2) + '</div>' + (x.catatan ? '<div class="teks" style="margin-top:6px">' + esc(x.catatan) + '</div>' : '') +
+      '<button class="btn ghost" style="width:100%;margin-top:16px" onclick="tutupSheet()">Tutup</button>';
+  } else if (own) {
+    h += '<div class="f"><label class="l">Catatan (wajib kalau ditolak)</label><textarea id="sCat" style="min-height:70px" placeholder="Contoh: setuju, bayar lewat rekening operasional"></textarea></div>' +
+      '<div class="two"><button class="btn" style="background:var(--red)" id="sTolak" onclick="putuskan(' + i + ',\'Ditolak\')">Tolak</button><button class="btn green" id="sSetuju" onclick="putuskan(' + i + ',\'Disetujui\')">Setujui</button></div>';
+  } else h += '<div class="hint">Masih menunggu keputusan.</div><button class="btn ghost" style="width:100%;margin-top:16px" onclick="tutupSheet()">Tutup</button>';
+  bukaSheet(h);
+}
+function putuskan(i, k) {
+  var x = STJ[i];
+  ['sTolak', 'sSetuju'].forEach(function (id) { $(id).disabled = true; });
+  api('putuskan', { k: x.k, keputusan: k, catatan: v('sCat') }).then(function (r) {
+    tutupSheet(); toast(r.pesan); x.status = k; x.oleh = D.init.nama; x.waktu2 = 'baru saja'; x.catatan = v('sCat');
+    if (D.setuju) D.setuju--; simpanCache(); vSetuju();
+  }).catch(function (e) { ['sTolak', 'sSetuju'].forEach(function (id) { if ($(id)) $(id).disabled = false; }); toast(e.message, true); });
+}
+function formAjukan() {
+  bukaSheet('<h4>Ajukan persetujuan</h4><div class="sub">Pengajuan dikirim ke pemilik dan tercatat di sheet Persetujuan.</div>' +
+    '<div class="f"><label class="l">Jenis</label><div class="chips" id="aJenis">' + ['Pembayaran', 'Cuti', 'Dokumen', 'Lainnya'].map(function (j, k) { return '<span class="chip' + (k === 0 ? ' on' : '') + '" data-j="' + j + '" onclick="pilihChip(this);aturAjukan()">' + j + '</span>'; }).join('') + '</div></div>' +
+    '<div class="f"><label class="l">Judul</label><input id="aJudul" placeholder="Contoh: Bayar invoice vendor IT bulan Desember"></div>' +
+    '<div class="f" id="bNominal"><label class="l">Nominal (Rp)</label><input id="aNominal" inputmode="numeric" placeholder="25.000.000" oninput="this.value=this.value.replace(/[^\\d]/g,\'\').replace(/\\B(?=(\\d{3})+(?!\\d))/g,\'.\')"></div>' +
+    '<div class="f"><label class="l" id="lTglA">Tanggal jatuh tempo (opsional)</label><input type="date" id="aTgl"></div>' +
+    '<div class="f"><label class="l">Keterangan</label><textarea id="aKet" style="min-height:70px" placeholder="Alasan, rekening tujuan, atau detail lain"></textarea></div>' +
+    '<div class="f"><label class="l">Lampiran (opsional)</label><input type="file" id="aFile" accept="image/*,application/pdf"></div>' +
+    '<button class="btn block" id="aKirim" onclick="kirimAjukan()">Kirim pengajuan</button>');
+}
+function aturAjukan() {
+  var j = document.querySelector('#aJenis .chip.on').getAttribute('data-j');
+  tampil('bNominal', j === 'Pembayaran');
+  $('lTglA').textContent = j === 'Cuti' ? 'Tanggal cuti' : j === 'Pembayaran' ? 'Tanggal jatuh tempo (opsional)' : 'Tanggal dibutuhkan (opsional)';
+}
+function kirimAjukan() {
+  var j = document.querySelector('#aJenis .chip.on').getAttribute('data-j'), f = $('aFile').files[0];
+  var d = { jenis: j, judul: v('aJudul'), nominal: v('aNominal'), tgl: v('aTgl'), ket: v('aKet') };
+  if (!d.judul.trim()) { toast('Judul pengajuan belum diisi', true); return; }
+  var b = $('aKirim'); b.disabled = true; b.textContent = 'Mengirim…';
+  (f ? siapkanFile(f) : Promise.resolve(null)).then(function (x) {
+    if (x) { d.mime = x.mime; d.data = x.data; }
+    return api('ajukan', d);
+  }).then(function (r) { tutupSheet(); toast(r.pesan); STJ = null; STJTAB = 'menunggu'; vSetuju(); })
+    .catch(function (e) { b.disabled = false; b.textContent = 'Kirim pengajuan'; toast(e.message, true); });
+}
+
+/* ---------- kunci PIN ---------- */
+var PIN_BUKA = false, PIN_ISI = '', PIN_BARU = null, PIN_HIDE = 0;
+function pinKey() { return 'sv_pin_' + AUTH.u; }
+function adaPin() { try { return !!localStorage.getItem(pinKey()); } catch (e) { return false; } }
+function hashPin(p) {
+  var data = new TextEncoder().encode('sv|' + AUTH.u + '|' + p);
+  return crypto.subtle.digest('SHA-256', data).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+}
+function layarPin(judul, sub) {
+  var el = $('pinLayar');
+  if (!el) { el = document.createElement('div'); el.id = 'pinLayar'; el.className = 'pin'; document.body.appendChild(el); }
+  PIN_ISI = '';
+  var tombol = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map(function (k) { return k ? '<button onclick="ketikPin(\'' + k + '\')">' + k + '</button>' : '<span></span>'; }).join('');
+  el.innerHTML = '<div class="pin-box"><div class="pin-logo">' + ic('i-lock') + '</div><h3>' + esc(judul) + '</h3><p id="pinSub">' + esc(sub) + '</p><div class="pin-dot" id="pinDot"><i></i><i></i><i></i><i></i></div>' +
+    '<div class="pin-pad">' + tombol + '</div>' + (PIN_BARU === null && adaPin() ? '<button class="pin-lupa" onclick="lupaPin()">Lupa PIN?</button>' : '<button class="pin-lupa" onclick="batalPin()">Batal</button>') + '</div>';
+  el.style.display = 'flex';
+}
+function titikPin() { var d = $('pinDot').children; for (var k = 0; k < 4; k++) d[k].className = k < PIN_ISI.length ? 'on' : ''; }
+function ketikPin(k) {
+  if (k === '⌫') { PIN_ISI = PIN_ISI.slice(0, -1); titikPin(); return; }
+  if (PIN_ISI.length >= 4) return;
+  PIN_ISI += k; titikPin();
+  if (PIN_ISI.length < 4) return;
+  var isi = PIN_ISI;
+  setTimeout(function () {
+    if (PIN_BARU === '') { PIN_BARU = isi; layarPin('Ulangi PIN', 'Ketik sekali lagi untuk memastikan'); return; }
+    if (PIN_BARU) {
+      if (isi !== PIN_BARU) { PIN_BARU = ''; layarPin('PIN tidak sama', 'Buat PIN 4 angka baru'); return; }
+      hashPin(isi).then(function (h) { try { localStorage.setItem(pinKey(), h); } catch (e) { } PIN_BARU = null; $('pinLayar').style.display = 'none'; PIN_BUKA = true; toast('Kunci PIN aktif'); if (TAB === 'pin') vPin(); });
+      return;
+    }
+    hashPin(isi).then(function (h) {
+      if (h === localStorage.getItem(pinKey())) { PIN_BUKA = true; $('pinLayar').style.display = 'none'; }
+      else { PIN_ISI = ''; titikPin(); $('pinSub').textContent = 'PIN salah, coba lagi'; var b = document.querySelector('.pin-dot'); b.classList.add('goyang'); setTimeout(function () { b.classList.remove('goyang'); }, 400); }
+    });
+  }, 120);
+}
+function cekPin() { if (adaPin() && !PIN_BUKA) layarPin('Masukkan PIN', 'Aplikasi terkunci'); }
+function batalPin() { PIN_BARU = null; $('pinLayar').style.display = 'none'; }
+function lupaPin() {
+  if (!confirmLupa) { confirmLupa = true; $('pinSub').textContent = 'Ketuk "Lupa PIN?" sekali lagi untuk keluar. Setelah itu buka ulang lewat link pribadi.'; return; }
+  try { localStorage.removeItem(pinKey()); localStorage.removeItem('sv_auth'); localStorage.removeItem('sv_data_' + AUTH.u); } catch (e) { }
+  location.replace(location.pathname);
+}
+var confirmLupa = false;
+document.addEventListener('visibilitychange', function () {
+  if (!AUTH) return;
+  if (document.hidden) PIN_HIDE = Date.now();
+  else if (adaPin() && PIN_HIDE && Date.now() - PIN_HIDE > 2 * 60000) { PIN_BUKA = false; cekPin(); }
+});
+function vPin() {
+  var ada = adaPin();
+  $('main').innerHTML = backBtn('lain') + '<div class="page-title">Kunci PIN</div><div class="page-sub">Aplikasi meminta PIN 4 angka setiap dibuka, dan setelah ditinggal lebih dari 2 menit. PIN hanya tersimpan di HP ini.</div>' +
+    '<div class="card"><div class="kp-head"><b>' + (ada ? 'Kunci PIN aktif' : 'Kunci PIN belum aktif') + '</b><span class="badge ' + (ada ? 'ok' : 'belum') + '">' + (ada ? 'Aktif' : 'Mati') + '</span></div>' +
+    '<div class="btnlist" style="margin-top:12px"><button class="btn" onclick="PIN_BARU=\'\';layarPin(\'Buat PIN baru\',\'Ketik 4 angka\')">' + (ada ? 'Ganti PIN' : 'Aktifkan kunci PIN') + '</button>' +
+    (ada ? '<button class="btn danger" onclick="matikanPin()">Matikan kunci PIN</button>' : '') + '</div></div>' +
+    '<div class="hint" style="margin:0 4px">Kalau lupa PIN, ketuk "Lupa PIN?" di layar kunci, lalu buka ulang aplikasi lewat link pribadi Anda.</div>';
+}
+function matikanPin() { try { localStorage.removeItem(pinKey()); } catch (e) { } toast('Kunci PIN dimatikan'); vPin(); }
+
+
 /* ---------- mulai ---------- */
 function aturNav() {
   var st = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
@@ -1247,6 +1467,7 @@ if (!AUTH) {
   $('nav').classList.remove('hidden');
   D = bacaCache();
   render();
+  cekPin();
   muat(false);
   setTimeout(kirimAntre, 2500); window.addEventListener('online', kirimAntre); setInterval(kirimAntre, 30000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
