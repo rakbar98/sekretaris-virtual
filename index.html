@@ -144,6 +144,7 @@ nav .fab svg{width:26px;height:26px;stroke-width:2.4}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#0F172A;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:50;max-width:90%;box-shadow:0 8px 24px rgba(15,23,42,.25)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.toast.err{background:#B91C1C}
 .page-title{font-size:20px;font-weight:700;margin:20px 2px 4px;letter-spacing:-.01em}.page-sub{font-size:13.5px;color:var(--ink2);margin:0 2px 14px;line-height:1.5}
+.baru{background:var(--b50);border:1px solid #D6E1FB;border-radius:14px;padding:12px}
 .lock{min-height:100vh;display:grid;place-items:center;padding:30px;text-align:center}
 .lock .box{max-width:340px}
 .lock h2{margin:14px 0 8px;font-size:20px}.lock p{color:var(--ink2);line-height:1.6;font-size:14px}
@@ -393,8 +394,11 @@ function vTambah() {
     '<div class="two f" id="bJam"><div><label class="l">Jam mulai</label><input type="time" id="jam1" value="' + esc(p.jam1 || '') + '"></div><div><label class="l">Jam selesai</label><input type="time" id="jam2" value="' + esc(p.jam2 || '') + '"></div></div></div>' +
     '<div class="f hidden" id="bDl"><label class="l">Tanggal deadline</label><input type="date" id="tgl2"></div>' +
     '<div class="f"><label class="l">Lokasi atau link</label><input id="lokasi" placeholder="Contoh: Ruang Rapat 1"><div class="hint" id="hMeet">Link Google Meet dibuatkan otomatis untuk meeting.</div></div>' +
-    '<div class="two"><div class="f"><label class="l">PIC</label><select id="pic">' + opt(D.init.staf, D.init.nama) + '</select></div>' +
-    '<div class="f"><label class="l">Kategori</label><select id="kategori">' + opt(D.init.kategori, '', 'Tanpa kategori') + '</select></div></div>' +
+    '<div class="two"><div class="f"><label class="l">PIC</label><select id="pic" onchange="opsiBaru(this, \'pic\')">' + opsiHtml('pic', D.init.nama) + '</select></div>' +
+    '<div class="f"><label class="l">Kategori</label><select id="kategori" onchange="opsiBaru(this, \'kategori\')">' + opsiHtml('kategori', '') + '</select></div></div>' +
+    '<div class="f hidden baru" id="bBaru"><label class="l" id="lBaru"></label><input id="nBaru" autocomplete="off">' +
+    '<input id="eBaru" type="email" autocomplete="off" autocapitalize="off" placeholder="Email (opsional, untuk undangan kalender)" style="margin-top:8px">' +
+    '<div class="two" style="margin-top:10px"><button class="btn ghost" type="button" onclick="batalBaru()">Batal</button><button class="btn" type="button" id="sBaru" onclick="simpanBaru()">Tambahkan</button></div></div>' +
     (D.init.entitas.length ? '<div class="f"><label class="l">Entitas / PT</label><select id="entitas">' + opt(D.init.entitas, '', 'Tidak terkait PT tertentu') + '</select></div>' : '') +
     '<div class="f"><label class="l">Prioritas</label><div class="chips" id="prio">' + ['Rendah', 'Sedang', 'Tinggi'].map(function (x) { return '<span class="chip' + (x === 'Sedang' ? ' on' : '') + '" onclick="pilihPrio(this)">' + x + '</span>'; }).join('') + '</div></div>' +
     '</div><div class="card form">' +
@@ -407,6 +411,36 @@ function vTambah() {
     '<div class="f" style="margin-bottom:0"><label class="l">Catatan / yang perlu disiapkan</label><textarea id="detail" placeholder="Contoh: Bawa draf kontrak dan rekap invoice"></textarea></div></div>' +
     '<button class="btn block" id="bSimpan" onclick="simpan()">Simpan ke jadwal</button>';
   atur();
+}
+function opsiHtml(jenis, pilih) {
+  var list = jenis === 'pic' ? D.init.staf : D.init.kategori, kosong = jenis === 'pic' ? '' : 'Tanpa kategori';
+  return (kosong ? '<option value="">' + esc(kosong) + '</option>' : '') +
+    list.map(function (x) { return '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') +
+    (D.init.owner ? '<option value="__baru">+ Tambah baru…</option>' : '');
+}
+var OB = null;
+function opsiBaru(sel, jenis) {
+  if (sel.value !== '__baru') { sel.setAttribute('data-prev', sel.value); return; }
+  sel.value = sel.getAttribute('data-prev') || (jenis === 'pic' ? D.init.nama : '');
+  OB = jenis;
+  $('lBaru').textContent = jenis === 'pic' ? 'Nama PIC baru' : 'Nama kategori baru';
+  $('nBaru').value = ''; $('nBaru').placeholder = jenis === 'pic' ? 'Contoh: Budi Santoso' : 'Contoh: Audit';
+  $('eBaru').value = ''; tampil('eBaru', jenis === 'pic'); tampil('bBaru', true); $('nBaru').focus();
+}
+function batalBaru() { OB = null; tampil('bBaru', false); }
+function simpanBaru() {
+  var nama = $('nBaru').value.trim(), jenis = OB;
+  if (!nama) { toast('Nama belum diisi', true); $('nBaru').focus(); return; }
+  var b = $('sBaru'); b.disabled = true; b.textContent = 'Menyimpan…';
+  api('tambahOpsi', { jenis: jenis, nama: nama, email: $('eBaru').value.trim() }).then(function (r) {
+    D.init.kategori = r.kategori; D.init.staf = r.staf; simpanCache();
+    var pk = $('pic') ? $('pic').value : D.init.nama, kk = $('kategori') ? $('kategori').value : '';
+    if (jenis === 'pic') pk = r.nama; else kk = r.nama;
+    $('pic').innerHTML = opsiHtml('pic', pk); $('kategori').innerHTML = opsiHtml('kategori', kk);
+    $('pic').setAttribute('data-prev', pk); $('kategori').setAttribute('data-prev', kk);
+    b.disabled = false; b.textContent = 'Tambahkan'; batalBaru();
+    toast((jenis === 'pic' ? 'PIC ' : 'Kategori ') + r.nama + ' ditambahkan');
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Tambahkan'; toast(e.message, true); });
 }
 function pilihJenis(x) { F.jenis = x.getAttribute('data-j'); document.querySelectorAll('.type').forEach(function (c) { c.classList.toggle('on', c === x); }); atur(); }
 function pilihPrio(x) { F.prio = x.textContent; document.querySelectorAll('#prio .chip').forEach(function (c) { c.classList.toggle('on', c === x); }); }
