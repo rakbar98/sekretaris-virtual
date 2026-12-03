@@ -492,8 +492,17 @@ function simpanPenting() {
 }
 
 /* ---------- mulai ---------- */
+function masukLink() {
+  var t = ($('linkMasuk').value || '').trim(), m = t.match(/[?&]u=([A-Za-z0-9_-]+)/), n = t.match(/[?&]s=([A-Za-z0-9_-]+)/);
+  if (!m || !n) { toast('Link tidak dikenali. Pastikan Anda menempel link pribadi yang lengkap.', true); return; }
+  try { localStorage.setItem('sv_auth', JSON.stringify({ u: m[1], s: n[1] })); } catch (e) { }
+  location.replace(location.pathname + '?u=' + m[1] + '&s=' + n[1]);
+}
+if (AUTH && !new URLSearchParams(location.search).get('u')) {
+  try { history.replaceState(null, '', location.pathname + '?u=' + AUTH.u + '&s=' + AUTH.s); } catch (e) { }
+}
 if (!AUTH) {
-  $('app').innerHTML = '<div class="lock"><div class="box"><div class="empty"><div class="ill">' + ic('i-lock') + '</div></div><h2>Buka dari link pribadi</h2><p>Aplikasi ini hanya bisa dibuka lewat link pribadi yang dikirim oleh admin. Silakan buka link tersebut sekali, setelah itu aplikasi akan mengingat Anda.</p></div></div>';
+  $('app').innerHTML = '<div class="lock"><div class="box"><div class="empty"><div class="ill">' + ic('i-lock') + '</div></div><h2>Masuk dengan link pribadi</h2><p>Tempel link pribadi yang dikirim admin di kolom ini, lalu ketuk Masuk. Cukup sekali, setelah itu aplikasi akan mengingat Anda.</p><div class="form" style="margin-top:16px;text-align:left"><input id="linkMasuk" placeholder="Tempel link pribadi di sini" autocomplete="off" autocapitalize="off"></div><button class="btn" style="width:100%;margin-top:10px" onclick="masukLink()">Masuk</button></div></div>';
 } else {
   $('nav').classList.remove('hidden');
   D = bacaCache();

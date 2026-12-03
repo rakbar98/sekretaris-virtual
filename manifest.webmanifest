@@ -2,7 +2,6 @@
   "name": "Sekretaris Virtual",
   "short_name": "Sekretaris",
   "description": "Jadwal, tugas, dan pengingat dari Jadwal & Tracker Proyek",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
