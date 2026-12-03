@@ -582,7 +582,7 @@ function vLain() {
     '<div class="it" onclick="buka(\'notulen\')"><span class="ic">' + ic('i-note') + '</span><span class="tx">Notulen rapat<small>' + (D.notulen ? D.notulen + ' rapat menunggu diisi' : 'Catat hasil rapat dan tindak lanjutnya') + '</small></span>' + ic('i-chev', 's') + '</div>' +
     '<div class="it" onclick="buka(\'kepatuhan\')"><span class="ic">' + ic('i-brief') + '</span><span class="tx">Kepatuhan pajak per PT<small>Status setor dan lapor tiap masa</small></span>' + ic('i-chev', 's') + '</div>' +
     (i.owner ? '<div class="it" onclick="buka(\'beban\')"><span class="ic">' + ic('i-people') + '</span><span class="tx">Beban kerja tim<small>Siapa yang padat dan siapa yang longgar</small></span>' + ic('i-chev', 's') + '</div>' +
-      '<div class="it" onclick="buka(\'notif\')"><span class="ic">' + ic('i-bell') + '</span><span class="tx">Notifikasi di HP<small>Pengingat langsung di layar, tanpa email</small></span>' + ic('i-chev', 's') + '</div>' : '') +
+      '<div class="it" onclick="buka(\'notif\')"><span class="ic">' + ic('i-bell') + '</span><span class="tx">Notifikasi di HP<small>Lewat Google Calendar dan Gmail</small></span>' + ic('i-chev', 's') + '</div>' : '') +
     (i.owner ? '<div class="it" onclick="buka(\'laporan\')"><span class="ic">' + ic('i-people') + '</span><span class="tx">Laporan staf<small>' + (D.lapor ? D.lapor + ' laporan baru' : 'Update dan permintaan bantuan dari staf') + '</small></span>' + ic('i-chev', 's') + '</div>' : '') +
     '</div>';
   if (i.owner) {
@@ -1212,43 +1212,17 @@ function tugasOrang(i) {
 }
 
 /* ---------- notifikasi HP ---------- */
-var NTF = null;
 function vNotif() {
-  var m = $('main');
-  var h = backBtn('lain') + '<div class="page-title">Notifikasi di HP</div><div class="page-sub">Pengingat muncul langsung di layar HP seperti notifikasi WhatsApp, tanpa perlu membuka email.</div>' +
-    '<div class="card"><b style="font-size:14.5px">Yang akan dikirim</b><ul class="ul">' +
-    '<li>Ringkasan pagi: agenda hari ini, tenggat hari ini dan besok, serta tugas terlambat</li><li>Rapat yang akan mulai dalam satu jam ke depan</li><li>Staf yang menandai butuh bantuan</li><li>Rapat selesai yang menunggu notulen</li></ul></div>';
-  if (NTF === null) {
-    m.innerHTML = h + skeleton(1);
-    api('notif', { aksi: 'info' }).then(function (r) { NTF = r.topik || ''; if (TAB === 'notif') vNotif(); }).catch(function (e) { toast(e.message, true); });
-    return;
-  }
-  if (!NTF) {
-    h += '<button class="btn block" id="ntfAktif" onclick="aktifkanNotif()">' + ic('i-bell', 's') + 'Aktifkan notifikasi</button>';
-  } else {
-    h += '<div class="card form"><b style="font-size:14.5px">Cara memasang (sekali saja)</b><ol class="ul">' +
-      '<li>Pasang aplikasi gratis <b>ntfy</b>: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a> atau <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Play Store</a>.</li>' +
-      '<li>Buka ntfy, ketuk tanda <b>+</b>, lalu tempel nama topik di bawah ini dan ketuk <b>Subscribe</b>.</li><li>Izinkan notifikasi saat diminta, lalu ketuk <b>Kirim tes</b> di bawah.</li></ol>' +
-      '<label class="l">Nama topik (rahasiakan)</label><div class="cepat-row"><input id="ntfTopik" readonly value="' + esc(NTF) + '"><button class="btn soft" onclick="salinTopik()">Salin</button></div></div>' +
-      '<button class="btn block" id="ntfTes" onclick="tesNotif()">' + ic('i-bell', 's') + 'Kirim tes</button>';
-  }
-  m.innerHTML = h;
+  $('main').innerHTML = backBtn('lain') + '<div class="page-title">Notifikasi di HP</div><div class="page-sub">Pengingat dikirim lewat aplikasi Google yang sudah biasa dipakai, tanpa aplikasi tambahan.</div>' +
+    '<div class="card"><b style="font-size:14.5px">Google Calendar: pengingat rapat dan tenggat</b><ol class="ul">' +
+    '<li>Pasang aplikasi <b>Google Calendar</b>: <a href="https://apps.apple.com/app/google-calendar/id909319292" target="_blank" rel="noopener">App Store</a> atau <a href="https://play.google.com/store/apps/details?id=com.google.android.calendar" target="_blank" rel="noopener">Play Store</a>.</li>' +
+    '<li>Masuk dengan akun Google yang sama dengan spreadsheet jadwal ini.</li>' +
+    '<li>Di menu kiri aplikasi, pastikan kalender jadwal ini tercentang, lalu izinkan notifikasi saat diminta.</li></ol>' +
+    '<div class="hint">Waktu pengingat mengikuti kolom Pengingat di form agenda. Kalau dikosongkan, memakai pengaturan standar per jenis agenda.</div></div>' +
+    '<div class="card"><b style="font-size:14.5px">Gmail: ringkasan pagi, butuh bantuan, dan notulen</b><ol class="ul">' +
+    '<li>Pasang aplikasi <b>Gmail</b>: <a href="https://apps.apple.com/app/gmail-email-by-google/id422689480" target="_blank" rel="noopener">App Store</a> atau <a href="https://play.google.com/store/apps/details?id=com.google.android.gm" target="_blank" rel="noopener">Play Store</a>, lalu aktifkan notifikasinya.</li>' +
+    '<li>Email dari Sekretaris Virtual masuk otomatis: briefing pagi, staf yang menandai butuh bantuan, dan rapat yang menunggu notulen.</li></ol></div>';
 }
-function aktifkanNotif() {
-  var b = $('ntfAktif'); b.disabled = true; b.textContent = 'Menyiapkan…';
-  api('notif', { aksi: 'aktifkan' }).then(function (r) { NTF = r.topik; vNotif(); }).catch(function (e) { b.disabled = false; b.textContent = 'Aktifkan notifikasi'; toast(e.message, true); });
-}
-function salinTopik() {
-  var x = $('ntfTopik');
-  if (navigator.clipboard) navigator.clipboard.writeText(x.value).then(function () { toast('Nama topik disalin'); }, function () { x.select(); });
-  else { x.select(); document.execCommand('copy'); toast('Nama topik disalin'); }
-}
-function tesNotif() {
-  var b = $('ntfTes'); b.disabled = true; b.textContent = 'Mengirim…';
-  api('notif', { aksi: 'tes' }).then(function () { b.disabled = false; b.innerHTML = ic('i-bell', 's') + 'Kirim tes'; toast('Terkirim. Notifikasi seharusnya muncul dalam beberapa detik.'); })
-    .catch(function (e) { b.disabled = false; b.innerHTML = ic('i-bell', 's') + 'Kirim tes'; toast(e.message, true); });
-}
-
 
 /* ---------- mulai ---------- */
 function aturNav() {
